@@ -1,0 +1,12 @@
+[package]
+name = "amazonbox-bootstrap"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "AmazonBox"
+path = "src/main.rs"
+
+[build-dependencies]
+winres = "0.1"

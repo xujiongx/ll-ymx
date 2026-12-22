@@ -1,5 +1,11 @@
 node_modules
 dist
+.build-desktop
+zig-macos-*
+zig-linux-*
+zig-windows-*
+zig.tar.xz
+native/win/**/target
 frontend/dist
 .env
 data/*.db

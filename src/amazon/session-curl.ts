@@ -15,6 +15,20 @@ function proxyArgs(): string[] {
   return proxy ? ["-x", proxy] : [];
 }
 
+let curlCompressedFlag: boolean | undefined;
+
+/** Windows 自带 curl 有时未链接 libz，`--compressed` 会直接失败。 */
+async function curlSupportsCompressed(): Promise<boolean> {
+  if (curlCompressedFlag !== undefined) return curlCompressedFlag;
+  const proc = Bun.spawn(["curl", "-V"], { stdout: "pipe", stderr: "pipe" });
+  const stdout = await new Response(proc.stdout).text();
+  const stderr = await new Response(proc.stderr).text();
+  await proc.exited;
+  const versionText = `${stdout}\n${stderr}`;
+  curlCompressedFlag = /\blibz\b/i.test(versionText);
+  return curlCompressedFlag;
+}
+
 export class CurlAmazonSession implements AmazonSession {
   private constructor(readonly cookieJar: string) {}
 
@@ -33,12 +47,15 @@ export class CurlAmazonSession implements AmazonSession {
   private async curl(
     url: string,
     init: { method?: string; headers?: Record<string, string>; body?: string } = {},
+    useCompressed = true,
   ): Promise<{ status: number; body: string }> {
+    const compressed =
+      useCompressed && (await curlSupportsCompressed()) ? (["--compressed"] as const) : [];
     const args = [
       "-fsS",
       "--http1.1",
       "--ipv4",
-      "--compressed",
+      ...compressed,
       "-A",
       USER_AGENT,
       "-c",
@@ -66,6 +83,10 @@ export class CurlAmazonSession implements AmazonSession {
     const stderr = await new Response(proc.stderr).text();
     const code = await proc.exited;
     if (code !== 0) {
+      if (useCompressed && /--compressed/.test(stderr)) {
+        curlCompressedFlag = false;
+        return this.curl(url, init, false);
+      }
       const detail = stderr.trim() || `curl 退出码 ${code}`;
       if (/SSL_connect|SSL_ERROR_SYSCALL/.test(detail)) {
         const hint = proxyArgs().length

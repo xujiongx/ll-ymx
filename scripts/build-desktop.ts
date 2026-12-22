@@ -1,9 +1,9 @@
 import { mkdir, cp, rm, writeFile, access } from "node:fs/promises";
 import { join } from "node:path";
+import { buildWindowsShell } from "./build-windows-shell";
 
 const root = join(import.meta.dir, "..");
 const icnsPath = join(root, "assets/AmazonBox.icns");
-const icoPath = join(root, "assets/AmazonBox.ico");
 const dist = join(root, "dist");
 const appName = "AmazonBox";
 const macApp = `${appName}.app`;
@@ -38,35 +38,27 @@ async function copyWebAndData(base: string) {
 }
 
 async function buildWindowsExe(outfile: string) {
+  const buildDir = join(root, ".build-desktop");
+  await mkdir(buildDir, { recursive: true });
+  const serverOut = join(buildDir, "AmazonBoxServer.exe");
   const webDist = join(root, "frontend/dist");
-  const winArgs = [
-    "bun",
-    "build",
-    "--compile",
-    `--target=bun-windows-x64`,
-    `--asset=${webDist}`,
-    join(root, "src/launcher.ts"),
-    "--outfile",
-    outfile,
-  ];
-  if (process.platform === "win32") {
-    try {
-      await access(icoPath);
-      winArgs.splice(winArgs.length - 2, 0, `--windows-icon=${icoPath}`);
-    } catch {
-      console.warn("Warning: assets/AmazonBox.ico missing — run: bun run icons");
-    }
-  }
-  const proc = Bun.spawn(winArgs, { cwd: root, stdout: "inherit", stderr: "inherit" });
-  const code = await proc.exited;
-  if (code !== 0) {
-    console.error(
-      "Windows 编译失败：Mac 上可开代理后重跑 build:desktop，或在 Windows 上执行 bun run build:desktop:win",
-    );
-    return false;
-  }
+  const proc = Bun.spawn(
+    [
+      "bun",
+      "build",
+      "--compile",
+      `--target=bun-windows-x64`,
+      `--asset=${webDist}`,
+      join(root, "src/server-runner.ts"),
+      "--outfile",
+      serverOut,
+    ],
+    { cwd: root, stdout: "inherit", stderr: "inherit" },
+  );
+  if ((await proc.exited) !== 0) return false;
+  await buildWindowsShell(serverOut, outfile);
   console.log(`\n✅ Windows: ${outfile}`);
-  console.log("   只需分发该 exe；界面已内嵌，数据在 %LOCALAPPDATA%\\AmazonBox\\data");
+  console.log("   单文件分发；Rust + WebView2 原生窗口。");
   return true;
 }
 
@@ -77,19 +69,37 @@ async function buildMacBundle(outDir: string, binName: string, bunTarget: string
   await mkdir(macos, { recursive: true });
   await mkdir(resources, { recursive: true });
 
-  const binary = join(macos, binName);
-  const compileArgs = [
+  const serverBinary = join(macos, `${appName}Server`);
+  const compileServer = [
     "bun",
     "build",
     "--compile",
     `--target=${bunTarget}`,
-    join(root, "src/launcher.ts"),
+    join(root, "src/server-runner.ts"),
     "--outfile",
-    binary,
+    serverBinary,
   ];
-  const proc = Bun.spawn(compileArgs, { cwd: root, stdout: "inherit", stderr: "inherit" });
-  const code = await proc.exited;
+  let proc = Bun.spawn(compileServer, { cwd: root, stdout: "inherit", stderr: "inherit" });
+  let code = await proc.exited;
   if (code !== 0) process.exit(code);
+
+  const binary = join(macos, binName);
+  const swiftMain = join(root, "native/mac/AmazonBoxShell/main.swift");
+  proc = Bun.spawn(
+    ["swiftc", "-O", "-o", binary, swiftMain, "-framework", "Cocoa", "-framework", "WebKit"],
+    { cwd: root, stdout: "inherit", stderr: "inherit" },
+  );
+  code = await proc.exited;
+  if (code !== 0) {
+    console.error("Swift 外壳编译失败：需要 Xcode Command Line Tools（xcode-select --install）");
+    process.exit(code);
+  }
+
+  for (const bin of [binary, serverBinary]) {
+    const sign = Bun.spawn(["codesign", "-s", "-", "-f", bin], { cwd: root, stdout: "ignore", stderr: "inherit" });
+    code = await sign.exited;
+    if (code !== 0) console.warn(`Warning: codesign ${bin} failed (${code})`);
+  }
 
   await copyWebAndData(resources);
 
@@ -113,6 +123,8 @@ async function buildMacBundle(outDir: string, binName: string, bunTarget: string
   <key>CFBundleIconFile</key><string>AmazonBox</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSQuitAlwaysKeepsWindows</key><false/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict>
 </plist>`;
   await writeFile(join(contents, "Info.plist"), plist);

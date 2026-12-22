@@ -352,7 +352,7 @@ export function RankSearchModule() {
                   ) : (
                     currentJob.results.map((row) => (
                       <Table.Tr key={`${row.asin}-${row.keyword}`}>
-                        <Table.Td ff="IBM Plex Mono, monospace" size="xs">
+                        <Table.Td ff="IBM Plex Mono, monospace" fz="xs">
                           {row.asin}
                         </Table.Td>
                         <Table.Td>{row.keyword}</Table.Td>

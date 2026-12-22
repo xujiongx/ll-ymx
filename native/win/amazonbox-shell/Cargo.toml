@@ -1,0 +1,16 @@
+[package]
+name = "amazonbox-shell"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "AmazonBoxCore"
+path = "src/main.rs"
+
+[dependencies]
+tao = "0.30"
+wry = "0.46"
+
+[build-dependencies]
+winres = "0.1"

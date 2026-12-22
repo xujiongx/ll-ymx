@@ -10,6 +10,7 @@
     "start": "bun src/launcher.ts",
     "icons": "bun scripts/generate-app-icon.ts",
     "build:desktop": "bun run build:web && bun run icons && bun scripts/build-desktop.ts",
+    "setup:win-build": "sh scripts/setup-rustup.sh",
     "build:desktop:win": "bun run build:web && bun run icons && bun scripts/build-desktop.ts --win-only"
   },
   "dependencies": {
@@ -30,6 +31,7 @@
     "postcss-simple-vars": "^7.0.1",
     "sharp": "^0.35.6",
     "to-ico": "^1.1.5",
+    "typescript": "~5.7.0",
     "vite": "^7.3.0"
   }
 }
