@@ -23,10 +23,10 @@ function rankClass(status) {
 
 function renderResults(job) {
   if (!job || job.results.length === 0) {
-    resultBody.innerHTML = `<tr class="empty"><td colspan="3">${
+    resultBody.innerHTML = `<tr class="empty"><td colspan="4">${
       job?.status === "running" || job?.status === "queued"
         ? "正在检索，结果出来后会逐条出现。"
-        : "结果会按需求表的三列显示在这里。"
+        : "结果会显示在这里，完成后可导出 Excel。"
     }</td></tr>`;
     return;
   }
@@ -38,10 +38,20 @@ function renderResults(job) {
           <td class="asin">${row.asin}</td>
           <td>${escapeHtml(row.keyword)}</td>
           <td class="${rankClass(row.status)}" title="${escapeHtml(row.note || "")}">${escapeHtml(row.rankText)}</td>
+          <td class="collected-at">${escapeHtml(formatCollectedAt(row.collectedAt))}</td>
         </tr>
       `,
     )
     .join("");
+}
+
+function formatCollectedAt(iso) {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms) || ms <= 0) return "—";
+  return new Date(ms).toLocaleString("zh-CN", {
+    hour12: false,
+    timeZone: "Asia/Shanghai",
+  });
 }
 
 function escapeHtml(value) {

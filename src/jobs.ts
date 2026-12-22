@@ -1,42 +1,13 @@
+import type { AppContext } from "./app";
 import { crawlRanks } from "./crawler";
-import {
-  createJob,
-  getActiveJob,
-  getJob,
-  insertResult,
-  updateJobProgress,
-} from "./db";
-import type { JobInput, JobRecord } from "./types";
 
 let pumping = false;
 
-export function enqueueJob(input: JobInput): JobRecord {
-  const job = createJob(input);
-  void pumpQueue();
-  return job;
-}
-
-async function pumpQueue() {
-  if (pumping) return;
-  pumping = true;
-
-  try {
-    while (true) {
-      const next = getActiveJob();
-      if (!next) break;
-      if (next.status === "running") break;
-      await runJob(next.id);
-    }
-  } finally {
-    pumping = false;
-  }
-}
-
-async function runJob(jobId: string) {
-  const job = getJob(jobId);
+export async function runJob(ctx: AppContext, jobId: string) {
+  const job = await ctx.storage.getJob(jobId);
   if (!job) return;
 
-  updateJobProgress(jobId, {
+  await ctx.storage.updateJobProgress(jobId, {
     status: "running",
     progressMessage: "任务开始",
   });
@@ -48,17 +19,17 @@ async function runJob(jobId: string) {
       zipCode: job.zipCode,
       maxPages: job.maxPages,
       onProgress: (progress) => {
-        updateJobProgress(jobId, {
+        void ctx.storage.updateJobProgress(jobId, {
           progressCurrent: progress.current,
           progressMessage: progress.message,
         });
       },
       onResult: (result) => {
-        insertResult(jobId, result);
+        void ctx.storage.insertResult(jobId, result);
       },
     });
 
-    updateJobProgress(jobId, {
+    await ctx.storage.updateJobProgress(jobId, {
       status: "done",
       progressCurrent: job.progressTotal,
       progressMessage: "检索完成",
@@ -67,7 +38,7 @@ async function runJob(jobId: string) {
   } catch (error) {
     const raw = error instanceof Error ? error.message : "任务失败";
     const message = raw.split("\n")[0] || "任务失败";
-    updateJobProgress(jobId, {
+    await ctx.storage.updateJobProgress(jobId, {
       status: "failed",
       progressMessage: message,
       error: message,
@@ -76,15 +47,23 @@ async function runJob(jobId: string) {
   }
 }
 
-export function resumeQueue() {
-  const active = getActiveJob();
-  if (active?.status === "running") {
-    updateJobProgress(active.id, {
-      status: "failed",
-      error: "服务重启，任务中断",
-      progressMessage: "服务重启，任务中断",
-      finishedAt: new Date().toISOString(),
-    });
+export async function pumpQueue(ctx: AppContext) {
+  if (pumping) return;
+  pumping = true;
+
+  try {
+    while (true) {
+      const next = await ctx.storage.getActiveJob();
+      if (!next) break;
+      if (next.status === "running") break;
+      await runJob(ctx, next.id);
+    }
+  } finally {
+    pumping = false;
   }
-  void pumpQueue();
+}
+
+export async function scheduleJobLocal(ctx: AppContext, jobId: string) {
+  await runJob(ctx, jobId);
+  void pumpQueue(ctx);
 }

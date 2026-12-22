@@ -16,6 +16,7 @@ export type RankResult = {
   page: number | null;
   position: number | null;
   note: string | null;
+  collectedAt: string;
 };
 
 export type JobRecord = {

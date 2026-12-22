@@ -1,0 +1,23 @@
+name = "ll-ymx"
+main = "src/worker.ts"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./web"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ll-ymx-rank"
+database_id = "1940a01a-0bcd-449d-9b9b-f8052dfdd8a3"
+migrations_dir = "migrations"
+
+[[queues.producers]]
+queue = "ll-ymx-crawl"
+binding = "CRAWL_QUEUE"
+
+[[queues.consumers]]
+queue = "ll-ymx-crawl"
+max_batch_size = 1
+max_retries = 1
