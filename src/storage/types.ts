@@ -16,4 +16,6 @@ export interface Storage {
   ): Promise<void>;
   insertResult(jobId: string, result: RankResult): Promise<void>;
   getActiveJob(): Promise<JobRecord | null>;
+  resetJobForRetry(id: string): Promise<JobRecord | null>;
+  deleteJob(id: string): Promise<boolean>;
 }

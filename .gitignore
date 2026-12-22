@@ -1,5 +1,12 @@
 node_modules
+dist
+frontend/dist
+.env
 data/*.db
 data/*.db-wal
 data/*.db-shm
 .DS_Store
+assets/AppIcon.iconset
+assets/.ico-tmp
+.wrangler
+pnpm-lock.yaml

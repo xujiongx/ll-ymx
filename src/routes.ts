@@ -1,4 +1,4 @@
-import { enqueueJob } from "./app";
+import { enqueueJob, removeJob, retryJob } from "./app";
 import type { AppContext } from "./app";
 import { buildJobWorkbook } from "./excel";
 import { parseAsinList, parseKeywordList } from "./rank";
@@ -61,6 +61,27 @@ export async function handleApiRequest(req: Request, ctx: AppContext): Promise<R
     return json({ job });
   }
 
+  const retryMatch = url.pathname.match(/^\/api\/jobs\/([^/]+)\/retry$/);
+  if (retryMatch && req.method === "POST") {
+    try {
+      const job = await retryJob(ctx, retryMatch[1]);
+      return json({ job }, 201);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "无法重试";
+      return badRequest(message);
+    }
+  }
+
+  if (jobMatch && req.method === "DELETE") {
+    try {
+      await removeJob(ctx, jobMatch[1]);
+      return json({ ok: true });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "无法删除";
+      return badRequest(message);
+    }
+  }
+
   const exportMatch = url.pathname.match(/^\/api\/jobs\/([^/]+)\/export$/);
   if (exportMatch && req.method === "GET") {
     const job = await ctx.storage.getJob(exportMatch[1]);
@@ -68,7 +89,7 @@ export async function handleApiRequest(req: Request, ctx: AppContext): Promise<R
     if (job.results.length === 0) return badRequest("还没有可导出的结果");
 
     const buffer = await buildJobWorkbook(job);
-    const filename = `自然位-${job.asins[0]}-${job.createdAt.slice(0, 10)}.xlsx`;
+      const filename = `AmazonBox-${job.asins[0]}-${job.createdAt.slice(0, 10)}.xlsx`;
     return new Response(buffer, {
       headers: {
         "Content-Type":

@@ -1,22 +1,35 @@
 {
-  "name": "ll-ymx",
+  "name": "amazonbox",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --hot src/server.ts",
-    "start": "bun src/server.ts",
-    "dev:cf": "wrangler dev",
-    "deploy:cf": "wrangler deploy",
-    "db:migrate:local": "wrangler d1 migrations apply ll-ymx-rank --local",
-    "db:migrate:remote": "wrangler d1 migrations apply ll-ymx-rank --remote"
+    "dev": "sh scripts/dev.sh",
+    "dev:ui": "bun --bun vite",
+    "build:web": "bun --bun vite build",
+    "start": "bun src/launcher.ts",
+    "icons": "bun scripts/generate-app-icon.ts",
+    "build:desktop": "bun run build:web && bun run icons && bun scripts/build-desktop.ts",
+    "build:desktop:win": "bun run build:web && bun run icons && bun scripts/build-desktop.ts --win-only"
   },
   "dependencies": {
-    "exceljs": "^4.4.0"
+    "@mantine/core": "^8.3.10",
+    "@mantine/hooks": "^8.3.10",
+    "exceljs": "^4.4.0",
+    "lucide-react": "^0.562.0",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20250409.0",
     "@types/bun": "latest",
-    "wrangler": "^4.14.0"
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.2",
+    "postcss": "^8.5.6",
+    "postcss-preset-mantine": "^1.18.0",
+    "postcss-simple-vars": "^7.0.1",
+    "sharp": "^0.35.6",
+    "to-ico": "^1.1.5",
+    "vite": "^7.3.0"
   }
 }

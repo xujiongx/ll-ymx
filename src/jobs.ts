@@ -54,16 +54,10 @@ export async function pumpQueue(ctx: AppContext) {
   try {
     while (true) {
       const next = await ctx.storage.getActiveJob();
-      if (!next) break;
-      if (next.status === "running") break;
+      if (!next || next.status !== "queued") break;
       await runJob(ctx, next.id);
     }
   } finally {
     pumping = false;
   }
-}
-
-export async function scheduleJobLocal(ctx: AppContext, jobId: string) {
-  await runJob(ctx, jobId);
-  void pumpQueue(ctx);
 }

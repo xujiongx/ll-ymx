@@ -19,7 +19,7 @@ export class CurlAmazonSession implements AmazonSession {
   private constructor(readonly cookieJar: string) {}
 
   static async create(): Promise<CurlAmazonSession> {
-    const dir = join(tmpdir(), "ll-ymx-amazon");
+    const dir = join(tmpdir(), "amazonbox-amazon");
     await mkdir(dir, { recursive: true });
     const cookieJar = join(dir, `cookies-${crypto.randomUUID()}.txt`);
     await Bun.write(cookieJar, "");
@@ -37,6 +37,7 @@ export class CurlAmazonSession implements AmazonSession {
     const args = [
       "-fsS",
       "--http1.1",
+      "--ipv4",
       "--compressed",
       "-A",
       USER_AGENT,
@@ -65,7 +66,14 @@ export class CurlAmazonSession implements AmazonSession {
     const stderr = await new Response(proc.stderr).text();
     const code = await proc.exited;
     if (code !== 0) {
-      throw new Error(stderr.trim() || `亚马逊请求失败（curl 退出码 ${code}）`);
+      const detail = stderr.trim() || `curl 退出码 ${code}`;
+      if (/SSL_connect|SSL_ERROR_SYSCALL/.test(detail)) {
+        const hint = proxyArgs().length
+          ? "请检查系统代理或 .env 中的代理是否可用。"
+          : "浏览器能打开但本程序失败时，可在 .env 中设置 http_proxy；若你用 Clash，请打开「系统代理」与浏览器保持一致。";
+        throw new Error(`${detail} ${hint}`);
+      }
+      throw new Error(detail);
     }
 
     const lastNewline = stdout.lastIndexOf("\n");

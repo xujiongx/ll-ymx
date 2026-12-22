@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="badge" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+      <stop offset="0%" stop-color="#f0b429" />
+      <stop offset="100%" stop-color="#e07a2f" />
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="#121a22" />
+  <rect x="208" y="208" width="608" height="608" rx="96" fill="url(#badge)" />
+  <text
+    x="512"
+    y="568"
+    text-anchor="middle"
+    font-family="Helvetica Neue, Arial, sans-serif"
+    font-size="300"
+    font-weight="700"
+    fill="#1a1308"
+  >AB</text>
+</svg>

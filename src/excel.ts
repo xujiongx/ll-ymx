@@ -12,7 +12,7 @@ function formatCollectedAt(iso: string): string {
 
 export async function buildJobWorkbook(job: JobRecord): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "自然位台账";
+  workbook.creator = "AmazonBox";
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet("自然位表现");
