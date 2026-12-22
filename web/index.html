@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>自然位台账</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="mast">
+        <div>
+          <p class="kicker">Amazon.com 前台，只统计前 3 页自然位</p>
+          <h1>自然位台账</h1>
+        </div>
+        <p class="mast-note">无痕会话检索关键词，按 ASIN 记录自然排名，完成后可导出 Excel。</p>
+      </header>
+
+      <main class="layout">
+        <section class="panel form-panel">
+          <h2>开启检索</h2>
+          <form id="job-form">
+            <label>
+              产品 ASIN
+              <input
+                id="asins"
+                name="asins"
+                type="text"
+                autocomplete="off"
+                placeholder="B0F1BSVS17"
+                value="B0F1BSVS17"
+                required
+              />
+            </label>
+            <p class="hint">多个 ASIN 可用空格或逗号分隔。</p>
+
+            <label>
+              关键词
+              <textarea id="keywords" name="keywords" rows="8" placeholder="每行一个关键词" required>dance mat
+dance mat for kids ages 4-8
+dance mat for kids
+dance mats for girls 8-12
+kids dance mat
+dance mat for girls</textarea>
+            </label>
+
+            <div class="row">
+              <label>
+                邮编
+                <input id="zip" name="zipCode" type="text" inputmode="numeric" maxlength="5" value="10010" />
+              </label>
+              <label>
+                检索页数
+                <input id="pages" name="maxPages" type="number" min="1" max="3" value="3" />
+              </label>
+            </div>
+
+            <button id="start-btn" type="submit">开始检索</button>
+            <p id="form-error" class="error" hidden></p>
+          </form>
+
+          <div class="history">
+            <h3>最近任务</h3>
+            <ul id="job-list"></ul>
+          </div>
+        </section>
+
+        <section class="panel result-panel">
+          <div class="result-head">
+            <div>
+              <h2>检索结果</h2>
+              <p id="status-line" class="status-line">还没有任务。填好左侧信息后开始检索。</p>
+            </div>
+            <button id="export-btn" type="button" disabled>导出 Excel</button>
+          </div>
+
+          <div class="meter" aria-hidden="true">
+            <span id="meter-bar"></span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>产品ASIN</th>
+                  <th>关键词</th>
+                  <th>自然位表现</th>
+                </tr>
+              </thead>
+              <tbody id="result-body">
+                <tr class="empty">
+                  <td colspan="3">结果会按需求表的三列显示在这里。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="/app.js"></script>
+  </body>
+</html>
